@@ -1,0 +1,1402 @@
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>MFG Error Catalog — Hierarchical Troubleshooting Manager</title>
+  <!-- PWA & Mobile Meta Tags -->
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="MFG Catalog" />
+  <link id="pwaManifestLink" rel="manifest" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%234f46e5'/%3E%3Cpath d='M48 64h96M48 96h96M48 128h96M72 64v64M120 64v64' stroke='%23ffffff' stroke-width='12' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%234f46e5'/%3E%3Cpath d='M48 64h96M48 96h96M48 128h96M72 64v64M120 64v64' stroke='%23ffffff' stroke-width='12' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E" />
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+          },
+          boxShadow: {
+            'soft': '0 2px 12px rgba(15, 23, 42, 0.06)',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Smooth accordion animation using CSS grid rows */
+    .accordion-content {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.24s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    }
+    .accordion-content.is-open {
+      grid-template-rows: 1fr;
+    }
+    .accordion-inner {
+      overflow: hidden;
+    }
+    .chevron {
+      transition: transform 0.2s ease;
+    }
+    .chevron.is-open {
+      transform: rotate(90deg);
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    /* Search highlight */
+    mark.hl {
+      background-color: #fef08a;
+      color: #0f172a;
+      border-radius: 3px;
+      padding: 0 2px;
+    }
+    /* Toast animation */
+    @keyframes slideUpFade {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .toast-enter {
+      animation: slideUpFade 0.2s ease-out forwards;
+    }
+    /* Mobile-friendly minimum touch targets */
+    .touch-target {
+      min-height: 44px;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- Top Navigation Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <!-- Brand / Title -->
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 7h18M3 12h18M3 17h18M7 7v10m10-10v10"/>
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900 leading-tight">MFG Error Catalog</h1>
+              <span id="networkStatusBadge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                <span>Online</span>
+              </span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-500">Manufacturers &rsaquo; Equipment Types &rsaquo; Error Codes</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Global Action Toolbar -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnInstallApp" title="Install app to home screen" class="touch-target inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-sm font-medium shadow-sm transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 16V4m0 12l-4-4m4 4l4-4M4 20h16"/>
+          </svg>
+          <span>Install App</span>
+        </button>
+
+        <button id="btnAddMfg" class="touch-target inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white text-sm font-medium shadow-sm transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+          </svg>
+          Add MFG
+        </button>
+
+        <button id="btnExport" title="Export catalog as JSON" class="touch-target inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-sm font-medium transition cursor-pointer">
+          <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/>
+          </svg>
+          <span class="hidden sm:inline">Export</span>
+        </button>
+
+        <label title="Import catalog from JSON" class="touch-target inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-sm font-medium transition cursor-pointer">
+          <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M17 8l-5-5m0 0L7 8m5-5v12"/>
+          </svg>
+          <span class="hidden sm:inline">Import</span>
+          <input id="inputImport" type="file" accept=".json,application/json" class="hidden" />
+        </label>
+
+        <button id="btnLoadSample" title="Load sample data" class="touch-target inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-sm font-medium transition cursor-pointer">
+          <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+          </svg>
+          <span class="hidden sm:inline">Sample</span>
+        </button>
+
+        <button id="btnClearAll" title="Clear all data" class="touch-target inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-rose-50 border border-slate-200 hover:border-rose-200 text-slate-600 hover:text-rose-600 text-sm font-medium transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+          </svg>
+          <span class="hidden sm:inline">Clear</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 flex-1 flex flex-col gap-5">
+
+    <!-- Stats + Search + Expand/Collapse Controls -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 shadow-soft flex flex-col gap-4">
+      <!-- Search Bar & Severity Filter -->
+      <div class="flex flex-col sm:flex-row gap-3">
+        <div class="relative flex-1">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
+          </svg>
+          <input
+            id="searchInput"
+            type="text"
+            placeholder="Search manufacturers, types, error codes, or descriptions..."
+            class="w-full pl-10 pr-9 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/25 focus:border-indigo-500 text-sm transition"
+          />
+          <button id="btnClearSearch" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition cursor-pointer" aria-label="Clear search">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+
+        <select id="severityFilter" class="px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/25 focus:border-indigo-500 text-sm text-slate-700 font-medium cursor-pointer">
+          <option value="all">All Severities</option>
+          <option value="critical">Critical</option>
+          <option value="warning">Warning</option>
+          <option value="info">Info</option>
+        </select>
+      </div>
+
+      <!-- Summary Counters & Accordion Controls -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-slate-100">
+        <div id="statsBar" class="flex flex-wrap items-center gap-2 text-xs sm:text-sm text-slate-600">
+          <!-- Populated dynamically -->
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="btnExpandAll" class="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">
+            Expand All
+          </button>
+          <button id="btnCollapseAll" class="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">
+            Collapse All
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Hierarchical List Container -->
+    <section id="catalogContainer" class="flex flex-col gap-4">
+      <!-- Populated dynamically via JS -->
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200 bg-white mt-8">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <span>All changes are automatically saved to your browser&rsquo;s local storage.</span>
+      <span id="lastSavedLabel">Ready</span>
+    </div>
+  </footer>
+
+  <!-- Reusable Form Modal (Add / Edit MFG, Type, Error) -->
+  <div id="formModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden" role="dialog" aria-modal="true">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+        <h2 id="formModalTitle" class="text-base font-semibold text-slate-900">Modal Title</h2>
+        <button id="formModalClose" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer" aria-label="Close modal">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <form id="modalForm" class="p-5 flex flex-col gap-4">
+        <div id="modalFormFields" class="flex flex-col gap-4">
+          <!-- Injected dynamically -->
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" id="formModalCancel" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-sm font-medium transition cursor-pointer">
+            Cancel
+          </button>
+          <button type="submit" id="formModalSubmit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium shadow-sm transition cursor-pointer">
+            Save
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal (Delete / Clear) -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden" role="dialog" aria-modal="true">
+      <div class="p-5 flex gap-3.5">
+        <div class="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
+          </svg>
+        </div>
+        <div>
+          <h3 id="confirmModalTitle" class="text-base font-semibold text-slate-900">Confirm Deletion</h3>
+          <p id="confirmModalMessage" class="text-sm text-slate-600 mt-1">Are you sure you want to delete this item?</p>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2 px-5 py-3.5 bg-slate-50 border-t border-slate-100">
+        <button id="confirmModalCancel" class="px-4 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-sm font-medium transition cursor-pointer">
+          Cancel
+        </button>
+        <button id="confirmModalOk" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-medium shadow-sm transition cursor-pointer">
+          Delete
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const STORAGE_KEY = 'mfg_error_catalog_v2';
+
+      // Helper to generate unique IDs
+      const uid = (prefix = 'id') => `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+
+      // Pre-populated TK -> Tac32T fault codes from the 5 uploaded PDFs
+      function createSampleData() {
+        const tac32tErrors = [
+          // === 0-1499 Range (Fault Codes_0-1499.pdf) ===
+          { id: uid('err'), code: 'FLT-981', title: 'NTSD Clamping Warning', severity: 'warning', description: 'Drive NTSD clamping warning. NTSD clamp occurred in the terminal zone. Note: Controller takes no action other than recording the error message until a clean run is completed.', resolution: 'Possible Causes: Changing FAST s-curve adjustments after setting up terminal backups, improper terminal vane placement, improper NTM/NTO/NTS5 parameters, or incorrect MXV adjustment.\nAction: Relearn terminal backups after adjusting M40/s-curve deceleration profile.' },
+          { id: uid('err'), code: 'FLT-1002', title: 'DMSNtrf Memory Allocation Error', severity: 'warning', description: 'OS could not allocate memory. Non-blocking fault used to detect operational memory issues on installed units.', resolution: 'Possible Causes: Noise levels affecting CPU operation, or defective CPU software allocating too much memory.\nAction: If other issues occur, contact the factory.' },
+          { id: uid('err'), code: 'FLT-1003', title: 'FSched Overrun', severity: 'warning', description: 'Car software failed to run within 15.6 ms for 2 or more cycles. Non-blocking.', resolution: 'Possible Causes: Software programming error, strange configuration, excessive CPU interrupts (Ethernet loop, noise on LVU/LVD or serial port), bad IOx/CPUA card, or bad power supply/grounding.\nAction: Check for software update (V6R6A+ for Ethernet jobs), check for Ethernet loops, verify grounding, replace CPUA or IOx.' },
+          { id: uid('err'), code: 'FLT-1004', title: 'Gate and Lock opened during a run', severity: 'warning', description: 'Gate and locks opened while the car was not in the door zone (interlock opened outside door zone). Non-blocking.', resolution: 'Possible Causes: Car doors clipping interlocks, defective I/O, defective gate contact, or defective wiring.\nAction: Check/adjust clutch and check/adjust interlock.' },
+          { id: uid('err'), code: 'FLT-1005', title: 'DOL detect, HW active', severity: 'critical', description: 'DOL (Door Open Limit) is active and hoistway interlock is active simultaneously, which is an invalid condition. Blocking fault.', resolution: 'Possible Causes: Defective DOL input, defective HDIF input, or car door closed with door lock not made.\nAction: Inspect DOL and HDIF inputs and door lock contact alignment.' },
+          { id: uid('err'), code: 'FLT-1006', title: 'Hoist interlock fail to close', severity: 'warning', description: 'DCL active and doors not opening, yet hoistway interlock (HW) did not close for 5 seconds. Self-correcting unless configured for residence door operation (J22).', resolution: 'Possible Causes: Blocked hoistway door, defective I/O, defective wiring, or interlock hook bouncing on contact block.\nAction: Clear door obstructions and inspect/adjust interlock hook and contacts.' },
+          { id: uid('err'), code: 'FLT-1007', title: 'Safety String open during run', severity: 'critical', description: 'Run signals are active (MCE, BKE, etc.) and the safety string opened during the run.', resolution: 'Possible Causes: Safety string opened by CPU, an open device in the safety string, or defective I/O.\nAction: Check safety string devices and CPU fault logs.' },
+          { id: uid('err'), code: 'FLT-1008', title: 'DSP Flt or Comm Loss - Init SD', severity: 'critical', description: 'Hydro only - Contactor already energized (MCD=FALSE or MCE=TRUE) when commanded to start motor. Initiates shutdown.', resolution: 'Possible Causes: Defective I/O, software activation error, bad MCD/MCE or motor contactor, active MUTS input on electronic starter, or pending GET command after software update.\nAction: Perform "GET" if software was updated; verify contactors and MCD/MCE/MUTS wiring.' },
+          { id: uid('err'), code: 'FLT-1010', title: 'Contactor Fail To DeEnergize (MCD/MCE)', severity: 'critical', description: 'Contactor feedback signals (MCD/MCE) failed to indicate motor is de-energized 1 second after MCC1=FALSE. Initiates shutdown.', resolution: 'Possible Causes: Defective MCD/MCE input, defective MC contact, defective relays, or defective output from SS starter.\nAction: Inspect and replace faulty contactor, relay, or starter output.' },
+          { id: uid('err'), code: 'FLT-1011', title: 'Contactor Fail To Energize (MCD/MCE)', severity: 'critical', description: 'Controller attempted to energize the master contactor, but MCD remained active or MCE failed to go active. Controller is shutdown (manual reset required).', resolution: 'Possible Causes: Defective MCD/MCE input, defective MC contact, or defective relays.\nAction: Replace bad relay/contactor and check wiring.' },
+          { id: uid('err'), code: 'FLT-1012', title: 'Job image contains invalid number of floors', severity: 'critical', description: 'Number of floors in job image is less than 2. Car is shutdown and will not run on automatic operation.', resolution: 'Possible Causes: Invalid job image.\nAction: Replace with a valid job image.' },
+          { id: uid('err'), code: 'FLT-1013', title: 'NV Mem Failure', severity: 'critical', description: 'Write/read verify or allocation failure of non-volatile memory. Car is shutdown on INIT SHUTDOWN (manual reset required).', resolution: 'Possible Causes: Software error after upgrade, bad job image, or defective CPU board.\nAction: Use TAG=n (with caution), replace job image with archived copy, or replace CPU board.' },
+          { id: uid('err'), code: 'FLT-1021', title: 'Invalid Insp I/O', severity: 'warning', description: 'Inspection indicates an invalid combination of active and inactive inputs that are not allowed.', resolution: 'Possible Causes: Wiring error or defective I/O (IN, INOP, INHA, INCN, INCT, INHAM).\nAction: Check inspection switch wiring and verify I/O status.' },
+          { id: uid('err'), code: 'FLT-1023', title: 'Wrong direction run', severity: 'critical', description: 'Software issued a command to run in one direction, but the car actually ran in the opposite direction.', resolution: 'Possible Causes: Defective wiring or defective I/O.\nAction: Verify directional wiring and encoder/selector phasing.' },
+          { id: uid('err'), code: 'FLT-1024', title: 'Excess relevels', severity: 'warning', description: 'Elevator re-leveled more than 25 times in a 5-minute interval.', resolution: 'Possible Causes: Defective valve or misadjusted valve (Hydro).\nAction: Inspect and readjust hydraulic valve.' },
+          { id: uid('err'), code: 'FLT-1031', title: 'Wrong number of level vanes', severity: 'warning', description: 'Selector detected an unexpected number of leveling vanes during hoistway scan.', resolution: 'Possible Causes: Wrong number of leveling vanes detected, bad floor position setup, selector setup incomplete, or scanning hatch too fast.\nAction: Verify vane count/placement and repeat hoistway scan at proper speed.' },
+          { id: uid('err'), code: 'FLT-1034', title: 'Expan Brd Err - Init SD', severity: 'critical', description: 'Incorrect expansion board type returned. Initiates shutdown.', resolution: 'Possible Causes: Wrong expansion board installed, defective board/cable, expansion cable installed backwards, or incorrect EIO adjustment.\nAction: Verify board type, cable orientation, and EIO setting.' },
+          { id: uid('err'), code: 'FLT-1040', title: 'Door WatchDog Close', severity: 'warning', description: 'DCL (Door Close Limit) input did not activate in the expected time interval.', resolution: 'Possible Causes: Incorrect D21 and/or D22 adjustment.\nAction: Verify D21/D22 adjustments and door close switch operation.' },
+          { id: uid('err'), code: 'FLT-1041', title: 'Door WatchDog Open', severity: 'warning', description: 'DOL (Door Open Limit) input did not activate in the expected time interval.', resolution: 'Possible Causes: Incorrect D21 and/or D22 adjustment.\nAction: Verify D21/D22 adjustments and door open switch operation.' },
+          { id: uid('err'), code: 'FLT-1042', title: 'Viscos Shutdown OverTemp', severity: 'critical', description: 'Viscosity shutdown due to over temperature (OLTO input active). Up motion disabled; car is shutdown and requires manual reset or power cycle.', resolution: 'Possible Causes: Oil too hot or faulty OLTO sensor.\nAction: Allow oil to cool, check cooling system, and test OLTO sensor.' },
+          { id: uid('err'), code: 'FLT-1043', title: 'Low Oil Shutdown', severity: 'critical', description: 'Car did not complete floor-to-floor run within low oil timer interval.', resolution: 'Possible Causes: Low hydraulic oil level or pump/valve issue.\nAction: Check tank oil level and verify floor-to-floor run time.' },
+          { id: uid('err'), code: 'FLT-1049', title: 'Door Open Timeout', severity: 'warning', description: 'Open door protection failure. Doors failed to open in the allotted time.', resolution: 'Possible Causes: Defective I/O or defective door operation.\nAction: Inspect door operator and DOL switch/wiring.' },
+          { id: uid('err'), code: 'FLT-1050', title: 'Door Close Timeout', severity: 'warning', description: 'Close door protection failure. Doors failed to close in the allotted time.', resolution: 'Possible Causes: Defective I/O or defective door operation.\nAction: Inspect door operator, obstructions, and DCL switch/wiring.' },
+          { id: uid('err'), code: 'FLT-1055', title: 'Selector pos not match BP', severity: 'warning', description: 'Selector car position mismatch with BP sensors at floor level.', resolution: 'Possible Causes: Defective selector or faulty/missing BP magnets.\nAction: Inspect BP magnets on tape and selector alignment.' },
+          { id: uid('err'), code: 'FLT-1056', title: 'Auto attempt w/o Flr Table', severity: 'critical', description: 'Floor tables of encoder counts not set up when attempting an automatic run.', resolution: 'Possible Causes: Defective hoistway scan, defective CPU/battery, loose battery connections, improper power unit setup, improper selector signals, or Pnn/Mnn adjustments.\nAction: Verify battery/adjustments and perform a hoistway scan.' },
+          { id: uid('err'), code: 'FLT-1061', title: 'Bad flr pos setup', severity: 'critical', description: 'Selector setup position count table error. Setup is invalidated. Blocking fault.', resolution: 'Possible Causes: Corrupted floor table or job image, bad CPU card, or defective selector.\nAction: Repeat hoistway SCAN, reload backup job image, or replace CPU/selector.' },
+          { id: uid('err'), code: 'FLT-1062', title: 'Passed slowdown, no interrupt', severity: 'warning', description: 'Encoder interrupt failure. Car passed a slowdown point without receiving confirmation from the encoder.', resolution: 'Possible Causes: Defective encoder/wiring, gaps in slowdown magnets, improper P17/P18 adjustments, or NTST/NTSB reached before selector slowdown.\nAction: Check encoder, magnets, and verify P17/P18 settings.' },
+          { id: uid('err'), code: 'FLT-1065', title: 'HN board CAN SPI loop error', severity: 'warning', description: 'Hall Node (HN) board CAN SPI loop error. Warning only — does not shutdown controller.', resolution: 'Possible Causes: Number of ports assigned to HN board does not match actual ports connected, or wrong HN configuration.\nAction: Check IMS DCN configuration.' },
+          { id: uid('err'), code: 'FLT-1068', title: 'JRS SHUTDOWN - Dual-Post Rack Error', severity: 'critical', description: 'Dual Post Jack Resync racking error. Attempts to re-synchronize the dual-post jack failed; car is shutdown.', resolution: 'Possible Causes: Hydraulic components seeping oil causing misalignment, improper wiring, defective jack position sensors, or defective CPU card.\nAction: Inspect seals, sensors, and wiring.' },
+          { id: uid('err'), code: 'FLT-1071', title: 'Limit Bypass BLOM Fail, Init SD', severity: 'critical', description: 'BLO does not match BLOM during the CHKBLO test. Blocking fault.', resolution: 'Possible Causes: Bad/faulty wiring or bad IOD board.\nAction: Correct wiring issues or replace IOD.' },
+          { id: uid('err'), code: 'FLT-1085', title: 'CN CAN SPI loop error', severity: 'warning', description: 'Car Node (CN) CAN SPI loop error. Warning only — does not shutdown controller.', resolution: 'Possible Causes: Number of ports assigned to CN board does not match actual ports connected.\nAction: Check IMS DCN configuration. (Prior to V7R0, could be CN or HN.)' },
+          { id: uid('err'), code: 'FLT-1086', title: 'NTSD: (TSR1 | TSR2 | NTST) at Bottom Ldg', severity: 'critical', description: 'A top terminal stopping sensor is active when the car is at the bottom floor. Critical fault — manual reset required.', resolution: 'Possible Causes: Bad travel cable, worn tape guides, bad selector wire routing, terminal limit magnets out of place, metal debris on magnets, or bad selector board.\nAction: Inspect terminal magnets, debris, guides, and selector board.' },
+          { id: uid('err'), code: 'FLT-1104', title: 'HDIF/HDIR open during a run', severity: 'critical', description: 'Front or rear hoistway interlock door lock inputs went false while running outside the door zone.', resolution: 'Possible Causes: Clipped interlock, defective interlock contact, defective wiring between AC1B and HDIF/R, or intermittent HDIF/HDIR input.\nAction: Adjust clutch/interlock and check wiring.' },
+          { id: uid('err'), code: 'FLT-1105', title: 'CDCF/CDCR open during a run', severity: 'critical', description: 'Front or rear car door gate contact inputs went false while running outside the door zone.', resolution: 'Possible Causes: Clipped interlock, defective gate contact, defective wiring between AC1B and CDCF/R, or intermittent CDCF/CDCR input.\nAction: Adjust gate contact/clutch and inspect wiring.' },
+          { id: uid('err'), code: 'FLT-1113', title: 'SERVICE_PROTECT', severity: 'warning', description: 'Car had a call/reason to run but did not move within ADJ-Z25 seconds. Car is taken out of group service.', resolution: 'Possible Causes: Doors held by passenger, software error preventing motion, or another resetting failure.\nAction: Check door hold devices and active faults.' },
+          { id: uid('err'), code: 'FLT-1114', title: 'Selector OUT of Service DZ Fault', severity: 'critical', description: 'Selector is out of service and car is shutdown — DZ1/DZ1M or DZ2/DZ2M are not in the correct state.', resolution: 'Possible Causes: Leveling speed too fast, defective magnet, or defective selector.\nAction: Issue RFL and cycle the inspection switch to reset.' },
+          { id: uid('err'), code: 'FLT-1150', title: 'Up Run Stalled see Z44 time', severity: 'critical', description: 'Less than 10 encoder pulses detected within ADJ-Z44 time during an UP run command (default 10s hydro / 45s traction). Car placed on RUN MONITOR (INSP to reset).', resolution: 'Possible Causes: Z44 set too low, or low oil if occurring at top floor.\nAction: Increase Z44 adjustment and add oil to tank if needed.' },
+          { id: uid('err'), code: 'FLT-1201', title: 'FWIA offline', severity: 'critical', description: 'FWIA did not respond in over 3 seconds. Blocking fault.', resolution: 'Possible Causes: Bad wiring.\nAction: Inspect FWIA power and communication wiring.' },
+          { id: uid('err'), code: 'FLT-1264', title: 'APS contrast poor - clean tape', severity: 'warning', description: 'APS optical positioning system reports poor tape contrast.', resolution: 'Action: Clean the APS positioning tape.' },
+          { id: uid('err'), code: 'FLT-1283', title: 'HSU Aborted: Floor 1 ref out of range', severity: 'warning', description: 'Hoistway scan aborted because floor 1 reference is out of range.', resolution: 'Action: Position the car 1 inch below floor 1 and retry the hoistway scan.' },
+          { id: uid('err'), code: 'FLT-1284', title: 'Detected new board. Sync with SPTCONFIG', severity: 'warning', description: 'A new CWIP board was detected on the system.', resolution: 'Action: Run SPT command with programming jumper installed to sync CWIP with CPUA, then enter TFR command to remove safety string fault.' },
+          { id: uid('err'), code: 'FLT-1285', title: 'Detected replaced board. Floor tables cleared', severity: 'warning', description: 'Detected a replaced CWIP card; floor count position tables have been cleared.', resolution: 'Action: Perform a hoistway scan to repopulate the floor table and resume normal operation.' },
+          { id: uid('err'), code: 'FLT-1286', title: 'Detected missing board. Check CAN comm SPTCONFIG', severity: 'critical', description: 'Expected CWIP board is missing or offline on CAN bus.', resolution: 'Action: Verify connections between CPUA and CWIP, run SPT command with programming jumper installed, then issue TFR.' },
+          { id: uid('err'), code: 'FLT-1287', title: 'Car has broken traction - Machine room INSP + TFR', severity: 'critical', description: 'Controller detected the car has broken traction.', resolution: 'Action: Use the switch on the IOC/IOE card to place the car on Inspection Operation and issue a TFR command.' },
+          { id: uid('err'), code: 'FLT-1300', title: 'Hoistway door opened outside door-zone at bottom floor', severity: 'critical', description: 'Hydro only. Intended to ensure pit-prop has been retracted before allowing high-speed operation. Controller is forced into machine room inspection mode.', resolution: 'Possible Causes: Failure to lower car back into door zone at bottom floor after accessing hoistway or pit.\nAction: Use machine room, car top, or hoistway access to manually lower car into bottom floor door zone, then return to automatic.' },
+
+          // === 1500-2999 Range (Faut Codes_1500-2999.pdf) ===
+          { id: uid('err'), code: 'FLT-1500', title: 'Drive Failed to energize', severity: 'critical', description: 'Controller commanded drive to energize, but drive failed to respond.', resolution: 'Check drive power, enable signals, and drive fault history.' },
+          { id: uid('err'), code: 'FLT-1501', title: 'MCD Fail to Open - Init SD', severity: 'critical', description: 'Master contactor drop feedback (MCD) failed to open. Blocking fault.', resolution: 'Inspect MC contactor auxiliary contacts and MCD input wiring.' },
+          { id: uid('err'), code: 'FLT-1502', title: 'MCE dropp during run - Init SD', severity: 'critical', description: 'Master contactor energized feedback (MCE) dropped out during a run. Blocking fault.', resolution: 'Inspect MC coil/contacts, safety string continuity, and MCE input.' },
+          { id: uid('err'), code: 'FLT-1503', title: 'Brake Contactor fail to pick - Init SD', severity: 'critical', description: 'Brake contactor failed to energize when commanded. Blocking fault.', resolution: 'Check brake contactor coil, feedback switch, and control output.' },
+          { id: uid('err'), code: 'FLT-1504', title: 'Brake drop during Run - Init SD', severity: 'critical', description: 'Brake dropped unexpectedly during a run. Blocking fault.', resolution: 'Inspect brake power supply, regulator, contactor, and feedback wiring.' },
+          { id: uid('err'), code: 'FLT-1507', title: 'Brake Regulator - TFR', severity: 'critical', description: 'Brake regulator reported a fault to the 186 over CAN serial. Blocking fault (TFR to reset).', resolution: 'Possible Causes: Brake wiring, or timed step current settings exceeding regulator amp capacity.\nAction: Inspect brake wiring and verify timed step current settings, then issue TFR.' },
+          { id: uid('err'), code: 'FLT-1519', title: 'Bad - BSLM in the incorrect state', severity: 'critical', description: 'Brake switch lift monitor (BSLM) is in the wrong state (see also FLT-1543 and FLT-1544).', resolution: 'Action: Verify brake switch wires run in dedicated conduit with no other wiring, and verify mechanical brake adjustments.' },
+          { id: uid('err'), code: 'FLT-1537', title: 'FLTF: BYDZ && not(DZ1 or DZ2)', severity: 'critical', description: 'FPGA detected an invalid door zone bypass when the car is not in the door zone. Safety string opens, stopping all motion.', resolution: 'Action: Use TFR command to reset, and cycle operation to inspection and back to automatic.' },
+          { id: uid('err'), code: 'FLT-1543', title: 'BSLM Showed Brake Picked when Brake Should be Dropped', severity: 'critical', description: 'BSLM active when brake commanded to drop for more than 3 seconds. Controller blocked.', resolution: 'Possible Causes: Bad switch or mechanical brake adjustment/failure.\nAction: Inspect and adjust brake lift switch and brake assembly.' },
+          { id: uid('err'), code: 'FLT-1544', title: 'BSLM Showed Brake Dropped when Brake Should be Picked', severity: 'critical', description: 'BSLM inactive when brake commanded to pick.', resolution: 'Possible Causes: Gap adjustment or mechanical brake adjustment/failure.\nAction: Adjust brake air gap and verify lift switch actuation.' },
+          { id: uid('err'), code: 'FLT-1561', title: 'Safety Edge device fault (SEFF / SEFR)', severity: 'warning', description: 'Safety Edge Fault Front (SEFF) or Rear (SEFR) input is active.', resolution: 'Possible Causes: Faulty input or defective safety edge device.\nAction: Replace hardware as required.' },
+          { id: uid('err'), code: 'FLT-1562', title: 'RSDD offline (No CAN comm)', severity: 'critical', description: 'Belt Residual Strength Detection Device (RSDD) is offline on Car CAN channel. Car performs non-emergency stop at next landing.', resolution: 'Action: Check CAN connections and replace RSDD or IOE hardware as required.' },
+          { id: uid('err'), code: 'FLT-1569', title: 'RSDD Critical Fault Override 15 days remaining', severity: 'warning', description: 'Warning: After 15 days, car will be taken out of service (M131=2).', resolution: 'Action: Correct all RSDD critical faults, set M131=1, ensure RSDD is online, and issue TFR.' },
+          { id: uid('err'), code: 'FLT-1609', title: 'Enc cross check Error (M60) TFR to Reset', severity: 'critical', description: 'Motor encoder velocity minus position encoder velocity exceeded max error for 128 ms (emergency stop latched). Blocking fault.', resolution: 'Possible Causes: ADJ-M61 set too low, or encoder mismatch.\nAction: Verify M60/M61 adjustments and encoder calibration, then issue TFR.' },
+          { id: uid('err'), code: 'FLT-1612', title: 'ENCDISTCHECKFAULT', severity: 'critical', description: 'Motor encoder moved more than 6 inches while selector moved less than 1 inch. Car placed on Run Monitor.', resolution: 'Possible Causes: No output from selector.\nAction: Use DCD in Remote Fast to verify encoder output on the selector.' },
+          { id: uid('err'), code: 'FLT-1655', title: 'RGOK is open', severity: 'critical', description: 'Rope gripper OK (RGOK) input went inactive for more than 1 second after being active.', resolution: 'Possible Causes: Faulty wiring on RGOK input, bad/dirty contact, or bad RGOK input.\nAction: Inspect rope gripper switch, contacts, and wiring.' },
+          { id: uid('err'), code: 'FLT-1673', title: 'UPS Problem caused NonEmergStop', severity: 'warning', description: 'A UPS fault (1671, 1711, 1730–1734) caused a non-emergency stop at next landing and placed controller on Run Monitor.', resolution: 'Action: Check associated UPS fault codes (1671, 1711, 1730–1734) and inspect UPS/battery.' },
+          { id: uid('err'), code: 'FLT-1681', title: 'Run Aborted MCD Active', severity: 'warning', description: 'Car was starting a run but lost permission before moving.', resolution: 'Possible Causes: Interlock not completely closed, or doors bouncing excessively when closing.\nAction: Inspect and adjust door interlocks and door close speed.' },
+          { id: uid('err'), code: 'FLT-1687', title: 'CN Poll Error', severity: 'warning', description: 'Car Node (CN) failed to respond to 3 consecutive CPUA ping commands (every 500 ms).', resolution: 'Possible Causes: Bad CAN termination, faulty car CAN wiring, bad/unconfigured CN node (see CMD-TEC), or software bug.\nAction: Check CAN wiring, termination, and node status.' },
+          { id: uid('err'), code: 'FLT-1688', title: 'HN no poll response - inputs cleared', severity: 'warning', description: 'Hall Node (HN) with safety-critical I/O did not respond to poll; all I/Os on that node are cleared.', resolution: 'Action: Check power and all CAN connections to the HN, including hall station breakout boards.' },
+          { id: uid('err'), code: 'FLT-1695', title: 'No UCA Board Communications', severity: 'warning', description: 'CAN communication link from CPU to UCA card (inside rescue UPS) lost or cannot be established.', resolution: 'Possible Causes: Communication wiring problem or bad UCA card.\nAction: Check CAN nodes using CNN command.' },
+          { id: uid('err'), code: 'FLT-1698', title: 'Unintended Motion', severity: 'critical', description: 'Car moved without a run signal (detected via motor encoder while normal brake is dropped). Car will attempt to relevel.', resolution: 'Possible Causes: Incorrect brake adjustment.\nAction: Inspect and properly adjust the main brake.' },
+          { id: uid('err'), code: 'FLT-1699', title: 'Unintended Motion Device Failed Fault', severity: 'critical', description: 'A17/B44 only. Unintended motion occurred and UMD dropped, but car continued to move. Car is shutdown until TFR.', resolution: 'Possible Causes: Improperly adjusted emergency brake or rope gripper.\nAction: Inspect and repair/replace both normal brake and UMD before returning to service.' },
+          { id: uid('err'), code: 'FLT-1700', title: 'Unintended Motion Device Dropped Fault', severity: 'critical', description: 'A17/B44 only. Emergency brake dropped due to UIM event and car is shutdown (doors open with DOB).', resolution: 'Possible Causes: Improperly adjusted normal brake.\nAction: Inspect/adjust normal brake and reset with TFR.' },
+          { id: uid('err'), code: 'FLT-1711', title: 'UPS battery low', severity: 'info', description: 'UPS needs time to charge the battery (also occurs on non-inline UCA3 if battery is disconnected).', resolution: 'Action: Check battery connections and allow UPS to charge.' },
+          { id: uid('err'), code: 'FLT-1726', title: 'Thread non-responsive', severity: 'critical', description: 'A critical OS thread exceeded 200x its normal run time, taking the car offline from group CAN and Ethernet.', resolution: 'Possible Causes: Network switch/wiring noise, misbehaving security server, or software bug.\nAction: Upgrade to V6R6A+, check network wiring/switches, remove suspect devices.' },
+          { id: uid('err'), code: 'FLT-1727', title: 'Position Encoder Error', severity: 'warning', description: 'Excessive delta (>255) between two reads of the position encoder. Logged for diagnostics.', resolution: 'Possible Causes: Bad position encoder or bad IOC board.\nAction: Inspect encoder connections and test IOC.' },
+          { id: uid('err'), code: 'FLT-1850', title: 'Power Glitch detected on 24V supply', severity: 'warning', description: 'A transient power drop or glitch was detected on the 24V supply.', resolution: 'Action: Check power supply current rating and verify grounding.' },
+          { id: uid('err'), code: 'FLT-1851', title: 'Hardware Watchdog occurred', severity: 'critical', description: 'CPUA hardware watchdog failed to refresh within ~2 seconds. Controller blocked.', resolution: 'Possible Causes: Heavy Ethernet traffic, Ethernet wiring loop, software bug, or bad CPUA.\nAction: Update generic to V6R6A+, fix Ethernet wiring, replace CPUA card.' },
+          { id: uid('err'), code: 'FLT-1859', title: 'Discrete SPI Hardware Failure', severity: 'critical', description: 'CPUA or IOC/IOD/IOE SPI loop error (invalid CRC, sequence number, or toggle bit). All I/O tri-stated (car stops).', resolution: 'Possible Causes: Defective IOC/IOD/IOE or software error.\nAction: Update generic software or replace IOC/IOD/IOE.' },
+          { id: uid('err'), code: 'FLT-1863', title: 'DRVE active but drive failed to active CanDRVE', severity: 'critical', description: 'CAN DRVE remained inactive for 3 seconds after DRVE went active.', resolution: 'Action: Check local CAN channel connections, inspect DRVE relay, reset with *RRF or INSPECTION.' },
+          { id: uid('err'), code: 'FLT-1871', title: 'Rope/Belt Tension Warning', severity: 'warning', description: 'Issued if any rope/belt tension deviates beyond adjustable threshold (ADJ-M80/M81). Does not remove car from auto.', resolution: 'Action: Inspect and equalize rope/belt tensions.' },
+          { id: uid('err'), code: 'FLT-1873', title: 'Rope/Belt Tension Shutdown', severity: 'critical', description: 'Highest vs. lowest rope/belt tension difference exceeded adjustable limit (ADJ-M80/M81). Car placed on Run Monitor at destination.', resolution: 'Action: Re-tension ropes/belts and clear fault.' },
+          { id: uid('err'), code: 'FLT-1900', title: 'A17Safety SAFE IO not present', severity: 'critical', description: 'The A17 Safety Thread I/O is not present.', resolution: 'Action: Ensure SAFC and all required emergency brake I/Os are present; enter SFR in Remote FAST to reset.' },
+          { id: uid('err'), code: 'FLT-1955', title: 'LULDM illegal state', severity: 'critical', description: 'LULDM detected an illegal state based on LUO and LDO outputs.', resolution: 'Possible Causes: Bad LU/LD relays or wiring issue on LUO/LDO/LULDM circuits.\nAction: Inspect relays/wiring and reset through Inspection Operation.' },
+          { id: uid('err'), code: 'FLT-1958', title: 'Critical Drive faults exceeded 10/hr: Reset via Insp', severity: 'critical', description: 'Magnetek drive unsuccessfully attempted 10 consecutive hourly fault resets.', resolution: 'Action: Review drive fault log, resolve root cause, and reset via Inspection.' },
+          { id: uid('err'), code: 'FLT-1961', title: 'DBU is not ready (DBUFLT on DCA)', severity: 'warning', description: 'Dynamic Braking Unit (DBU) status for Green Drive is not ready or faulted (Regen Disable E57 = 1 or 2).', resolution: 'Possible Causes: Bonitron DBU faulted during emergency power testing.\nAction: Inspect Bonitron DBU unit and DBUFLT signal.' },
+          { id: uid('err'), code: 'FLT-1966', title: 'MCCD failed', severity: 'critical', description: 'Motor contactor check/drop input (MCCD) mismatch with MCC state.', resolution: 'Action: Inspect MC contactor auxiliary contacts and IO-MCCD wiring.' },
+          { id: uid('err'), code: 'FLT-1986', title: 'BRKM mismatch BRKC', severity: 'critical', description: 'BRKM feedback is in the same state as BRKC command.', resolution: 'Possible Causes: Bad IOE board.\nAction: Inspect brake contactor monitor and replace IOE if needed.' },
+          { id: uid('err'), code: 'FLT-1988', title: 'Adjustment ADJ-M109 mismatch', severity: 'warning', description: 'ADJ-M109 does not match the motor/drive type reported by the drive.', resolution: 'Action: Update M109 adjustment to match actual motor/drive type.' },
+          { id: uid('err'), code: 'FLT-1989', title: 'EOL_TIME_FLT', severity: 'critical', description: 'Maximum rope/belt installation time exceeded (see EOL=R). Car is taken Out-Of-Service.', resolution: 'Action: Inspect/replace belts as required and follow CMD-EOL reset procedure.' },
+          { id: uid('err'), code: 'FLT-2060', title: 'Dual Post Warning (> 4" apart)', severity: 'warning', description: 'Right and left jack heads are greater than 4 inches apart. Re-sync activated automatically.', resolution: 'Possible Causes: Leaking seal.\nAction: Inspect hydraulic jack seals.' },
+          { id: uid('err'), code: 'FLT-2061', title: 'Dual Post Error (> 6" apart)', severity: 'critical', description: 'Right and left jack heads are greater than 6 inches apart. Car homes to bottom landing and shuts down.', resolution: 'Possible Causes: Leaking seal.\nAction: Replace jack seal.' },
+          { id: uid('err'), code: 'FLT-2301', title: 'Front CDI - Powerup', severity: 'info', description: 'Front Car Door Interlock (CDI) module powered up.', resolution: 'Informational event; no action required.' },
+          { id: uid('err'), code: 'FLT-2501', title: 'Unintended Car Movement Detected (SP/SPT)', severity: 'critical', description: 'Safety processor detected car outside door zone with car and hoistway doors open. Latched through power cycle (SFR to reset).', resolution: 'Possible Causes: Car out of door zone with doors open, or invalid door zone/door contact inputs.\nAction: Inspect brakes, door contacts, and DZ sensors; reset via SFR.' },
+          { id: uid('err'), code: 'FLT-2502', title: 'Main Brake Failure after a Stop (SP/SPT)', severity: 'critical', description: 'Safety processor detected >6 inches of car movement after main motor and brake contactors dropped at stop. Latched through power cycle.', resolution: 'Possible Causes: Noisy encoder signals, invalid scaling, or invalid contactor monitor inputs.\nAction: Inspect main brake, encoder shielding, and reset via SFR.' },
+          { id: uid('err'), code: 'FLT-2503', title: 'Ascending Car Overspeed Detected (SP/SPT)', severity: 'critical', description: 'Safety processor detected excessive car speed (>127% for ≤349 fpm; >117% for ≥350 fpm). Drops SAFSP and emergency brake.', resolution: 'Possible Causes: Invalid encoder scaling, signal noise, actual overspeed, or defective encoder.\nAction: Verify speed scaling and encoder signals; reset via SFR.' },
+          { id: uid('err'), code: 'FLT-2504', title: 'Encoder Cross-Check Failure Detected (SP/SPT)', severity: 'critical', description: 'Position and velocity encoders differed by >75 fpm for 1/3 second. Opens SAFSP at end of run.', resolution: 'Possible Causes: Signal noise, defective encoder, slipping governor or machine ropes.\nAction: Inspect encoders and rope traction; reset via SFR or power cycle.' },
+          { id: uid('err'), code: 'FLT-2601', title: 'FPGA Detected Unintended Car Movement', severity: 'critical', description: 'Safety processor FPGA detected car outside door zone with doors open. Opens SAFSP and drops EBSP1/EBSP2.', resolution: 'Action: Inspect door zone/contacts and brakes. Press CLR FLT button on IOC card and issue SFR.' },
+          { id: uid('err'), code: 'FLT-2701', title: 'Terminal Speed Reduction Device Activated (SPH)', severity: 'warning', description: 'SP detected UP Fast active while TSR1 or TSR2 magnets were active.', resolution: 'Action: Check the motor, valves, and TSR1/TSR2 magnets.' },
+          { id: uid('err'), code: 'FLT-2801', title: 'Top Terminal Slowdown Activated (NPH)', severity: 'warning', description: 'NP detected NTST active while running Up Fast.', resolution: 'Action: Check the NTST magnet, motor, and valves.' },
+          { id: uid('err'), code: 'FLT-2850', title: 'eFuse 0 Error', severity: 'critical', description: 'P24XC rail had a fault and eFuse triggered; fault did not clear after reset attempt.', resolution: 'Action: Ensure P24XC rail is not shorted, then issue TFR to reset eFuse.' },
+          { id: uid('err'), code: 'FLT-2901', title: 'NECA EP - Invalid Input Command', severity: 'warning', description: 'NECA EP board received an unrecognized CAN message from ETSL.', resolution: 'Check CAN bus wiring and ETSL/NECA EP firmware compatibility.' },
+          { id: uid('err'), code: 'FLT-2902', title: 'NECA EP - Overspeed Condition Detected', severity: 'critical', description: 'An overspeed condition has been detected by ETSL.', resolution: 'Action: Investigate overspeed cause, then issue "ETSC" on Remote Fast to reset.' },
+
+          // === 3000-4599 Range (Fault Codes_3000-4599.pdf) ===
+          { id: uid('err'), code: 'FLT-3000', title: 'Group Service protect', severity: 'warning', description: 'Group service protection timer triggered.', resolution: 'Check individual car statuses and active faults.' },
+          { id: uid('err'), code: 'FLT-3004', title: 'Incorrect floor positions or number of floors', severity: 'critical', description: 'Group attempted to load floor counts from car, but data was invalid. Car stays offline from group.', resolution: 'Possible Causes: Bad car-to-group comm, invalid floor tables, or software error.\nAction: Perform a new hoistway scan and check CPU battery voltage.' },
+          { id: uid('err'), code: 'FLT-3007', title: 'Call Pool Full - Cannot Allocate new Calls', severity: 'critical', description: 'Loss of dispatching — reset required.', resolution: 'Action: Contact the factory.' },
+          { id: uid('err'), code: 'FLT-3101', title: 'NECA NP - LOCAL CAN TIMEOUT FAULT', severity: 'critical', description: 'Local CAN communication timeout detected on NECA NP board.', resolution: 'Check local CAN bus wiring, termination, and board power.' },
+          { id: uid('err'), code: 'FLT-3103', title: 'NECA NP - BAD NTSD SETUP FAULT', severity: 'critical', description: 'Invalid NTSD setup detected by NECA NP board.', resolution: 'Re-run NTSD setup procedure and verify terminal magnets.' },
+          { id: uid('err'), code: 'FLT-3401', title: 'WITTUR DOOR FRONT: Internal Error', severity: 'warning', description: 'Internal controller fault reported by front Wittur door operator.', resolution: 'Cycle door operator power and inspect Wittur diagnostics.' },
+          { id: uid('err'), code: 'FLT-3404', title: 'WITTUR DOOR FRONT: Over Current', severity: 'warning', description: 'Front Wittur door motor overcurrent detected.', resolution: 'Inspect door track/sill for mechanical binding or obstructions.' },
+          { id: uid('err'), code: 'FLT-3412', title: 'WITTUR DOOR FRONT: Standstill, Door Blocked', severity: 'warning', description: 'Front Wittur door operator is blocked at standstill.', resolution: 'Clear door obstruction and verify smooth manual movement.' },
+          { id: uid('err'), code: 'FLT-3701', title: 'WITTUR DOOR REAR: Internal Error', severity: 'warning', description: 'Internal controller fault reported by rear Wittur door operator.', resolution: 'Cycle door operator power and inspect Wittur diagnostics.' },
+          { id: uid('err'), code: 'FLT-4000', title: 'Low Heap Level Detected', severity: 'warning', description: 'Controller is low on dynamic memory.', resolution: 'Check software version and contact factory if recurring.' },
+          { id: uid('err'), code: 'FLT-4101', title: 'NPT detected CPU CAN message with bad checksum', severity: 'warning', description: 'Corrupted CAN message checksum received by NPT from CPU.', resolution: 'Check CAN bus wiring, shielding, and termination resistors.' },
+          { id: uid('err'), code: 'FLT-4126', title: 'NPT NTSD over speed into terminal / clamping', severity: 'critical', description: 'NTSD clamping pattern/speed is less than the speed command fault.', resolution: 'Check terminal slowdown vanes, drive deceleration profile, and NPT setup.' },
+          { id: uid('err'), code: 'FLT-4140', title: 'NPT Encoder delta exceeded', severity: 'critical', description: 'NPT detected acceleration above 32 ft/s².', resolution: 'Check encoder wiring, shielding, and mechanical coupling.' },
+          { id: uid('err'), code: 'FLT-4301', title: 'Magnetek Quattro: DC bus over-voltage', severity: 'critical', description: 'DC bus voltage exceeded over-voltage limit.', resolution: 'Check regen/DBU unit, line voltage, and deceleration rate.' },
+          { id: uid('err'), code: 'FLT-4302', title: 'Magnetek Quattro: DC bus under-voltage', severity: 'critical', description: 'DC bus voltage dropped below under-voltage limit.', resolution: 'Check incoming 3-phase power supply and line contactor.' },
+          { id: uid('err'), code: 'FLT-4305', title: 'Magnetek Quattro: Encoder feedback loss', severity: 'critical', description: 'Loss of motor encoder feedback signal to the Quattro drive.', resolution: 'Inspect encoder cable, connectors, and mounting.' },
+          { id: uid('err'), code: 'FLT-4501', title: 'Magnetek DSD412: Drive fault', severity: 'critical', description: 'General drive fault reported by Magnetek DSD412.', resolution: 'Read specific fault code directly from DSD412 drive keypad.' },
+          { id: uid('err'), code: 'FLT-4504', title: 'Magnetek DSD412: F97 - Overspeed Trip', severity: 'critical', description: 'DSD412 overspeed trip fault (F97).', resolution: 'Verify motor speed, tach/encoder scaling, and drive tuning.' },
+          { id: uid('err'), code: 'FLT-4505', title: 'Magnetek DSD412: F98 - Encoder Loss', severity: 'critical', description: 'DSD412 encoder loss fault (F98).', resolution: 'Check encoder wiring, coupling, and power supply.' },
+
+          // === 4600-5000 Range (Fault Codes_4600-5000.pdf) ===
+          { id: uid('err'), code: 'FLT-4600', title: 'CPI Drive Error Number Base', severity: 'info', description: 'Base identifier for CPI Drive error code range (4600–4699).', resolution: 'Refer to CPI Drive documentation for specific sub-fault codes.' },
+          { id: uid('err'), code: 'FLT-5000', title: 'MAC Address is set to default', severity: 'warning', description: 'Main controller MAC address is set to its factory default value.', resolution: 'Action: Contact Support.' },
+
+          // === 5001-Max Range (Fault Codes_5001-Max.pdf) ===
+          { id: uid('err'), code: 'FLT-5001', title: 'CAN Loss Comm', severity: 'critical', description: 'CAN I/O communication loss detected.', resolution: 'Action: Check CAN connection, termination, and node power.' },
+          { id: uid('err'), code: 'FLT-5281', title: 'Excessive Selector counts (unintended motion)', severity: 'critical', description: 'Car traveled >6 inches during INSP stop or rescue stop. Emergency brake dropped and safety string opened. Blocked latched (TFR to reset).', resolution: 'Possible Causes: Bad main brake.\nAction: Adjust or rebuild main brake.' },
+          { id: uid('err'), code: 'FLT-5282', title: 'Excessive motor rotation during final stop', severity: 'critical', description: 'Motor encoder moved >3 inches during final stop or re-level operation. Drops emergency brake and opens safety string.', resolution: 'Possible Causes: Poor/erratic motor control or failed main brake.\nAction: Validate drive control and inspect/adjust main brake.' },
+          { id: uid('err'), code: 'FLT-5283', title: 'Warning: motor rotation after stop (M53)', severity: 'warning', description: 'Motor rotation after car stopped at floor exceeded ADJ-M53 counts.', resolution: 'Possible Causes: Main brake unable to hold car or play in position encoder cable.\nAction: Adjust/correct main brake and inspect encoder cable.' },
+          { id: uid('err'), code: 'FLT-5284', title: 'Door open when car exited door zone', severity: 'critical', description: 'Car exited door zone after stop with doors open (UIM event). Emergency brake dropped and safety string opened. TFR to reset.', resolution: 'Possible Causes: Poor re-leveling control or failed main brake.\nAction: Readjust drive/brake for re-leveling and verify brake holding capacity.' },
+          { id: uid('err'), code: 'FLT-5285', title: 'Unintended car movement on INSPECTION', severity: 'critical', description: 'Unintended car movement detected while on INSPECTION operation. Emergency brake dropped and safety string opened. TFR to reset.', resolution: 'Possible Causes: Main brake unable to hold car or retard motion.\nAction: Adjust main brake to hold car through full load range.' },
+          { id: uid('err'), code: 'FLT-5286', title: 'Overspeed while stopping on rescue', severity: 'critical', description: 'During rescue with brake dropped, car speed >75 fpm or traveled >6 inches. Blocked latched (TFR to reset).', resolution: 'Action: Inspect/adjust main brake, adjust rescue brake pick time, verify ADJ-M50/M51 scaling, or replace motor encoder.' },
+          { id: uid('err'), code: 'FLT-5287', title: 'Encoder cross check violation', severity: 'critical', description: 'Position and motor encoders differed by >30 fpm for 1.5s (or >10 fpm for 3s). Blocked latched (TFR to reset).', resolution: 'Action: Use CMD-SSE to compare encoders against demand velocity, verify ADJ-M50/M51 (and ADJ-P16 on 50-04), replace motor encoder or APS.' },
+          { id: uid('err'), code: 'FLT-5288', title: 'Car exceeded maximum re-level count', severity: 'critical', description: 'Car continuously releveled more than 3 times; main brake considered failed. Blocked latched (TFR to reset).', resolution: 'Action: Adjust or rebuild the main brake.' },
+          { id: uid('err'), code: 'FLT-5299', title: 'Bucher Relay Test Failed', severity: 'critical', description: 'Bucher electronic valve monitoring test failed (BVSM = BVSMT) at start of run. Blocked (TFR to reset).', resolution: 'Possible Causes: Incorrect Bucher firmware, wiring issue, defective IOD card, or defective DELCON pcb.\nAction: Update Bucher firmware, check BVSMT/BVSM wiring, replace IOD or DELCON pcb.' },
+          { id: uid('err'), code: 'FLT-6006', title: 'MRLH: UP Run Fail - MUTS dropped out', severity: 'critical', description: 'MUTS or MCE dropped out for >0.25s during an UP run. Emergency stop performed; INSP and TFR required.', resolution: 'Action: Check wiring between starter and controller, replace IOD, replace motor starter, or check motor.' },
+          { id: uid('err'), code: 'FLT-6017', title: 'Level Sequence Error 3', severity: 'warning', description: 'Both LU and LD leveling sensors transitioned false simultaneously while leaving floor. Car put on RUN MONITOR.', resolution: 'Inspect LU/LD leveling sensors, vanes, and wiring.' },
+          { id: uid('err'), code: 'FLT-6038', title: 'CDCF/CDCR opened causing safety string to open', severity: 'critical', description: 'During automatic operation, safety string opened while CDCF or CDCR was FALSE. Non-latching emergency stop.', resolution: 'Possible Causes: Bad/dirty CDCF/CDCR contact, door opened in flight, or intermittent IOE input.\nAction: Clean/replace CDCF/CDCR contacts.' },
+          { id: uid('err'), code: 'FLT-6065', title: 'NTST Speed clamp by CPUA', severity: 'critical', description: 'Car running down, NTSB went active while FAST DOWN solenoid (DFS) remained active. Fast solenoid dropped (non-latching).', resolution: 'Action: Check/increase P18, verify NTSB magnet position is after P18, or replace selector board.' },
+          { id: uid('err'), code: 'FLT-6066', title: 'Rear DOL detect, HW active', severity: 'critical', description: 'DOLR and Rear Hoistway Interlock are both TRUE (interlock assumed jumped or failed closed). Car removed from group service.', resolution: 'Action: Remove any jumpers, check rear interlock and wiring, check DOLR switch and input.' },
+          { id: uid('err'), code: 'FLT-6067', title: 'Run Aborted Emergency Stop Commanded', severity: 'warning', description: 'Internal software emergency stop occurred during a target run. Non-blocking.', resolution: 'Action: Contact factory with job images and log files.' },
+          { id: uid('err'), code: 'FLT-6070', title: 'Safety String Opened during run', severity: 'critical', description: 'One of RGOK, SAFE, SAF2, SAF3, SAF4, or SAF5 went false during a run. Emergency stop (non-latching).', resolution: 'Action: Use CMD-FLT to identify the exact safety string input that opened.' },
+          { id: uid('err'), code: 'FLT-6086', title: 'Remote Service Key expires in 2 months', severity: 'info', description: 'Remote Service Key 2-month expiration warning (see S58).', resolution: 'Action: Obtain a new Remote Service Key.' },
+          { id: uid('err'), code: 'FLT-6087', title: 'Remote Service Key expires in 1 month', severity: 'warning', description: 'Remote Service Key 1-month expiration warning (see S58).', resolution: 'Action: Obtain a new Remote Service Key.' },
+          { id: uid('err'), code: 'FLT-6088', title: 'Remote Service Key shutdown', severity: 'critical', description: 'Remote Service Key expired — Remote Service Operation is shutdown.', resolution: 'Action: Contact factory to obtain a new Remote Service Key.' },
+          { id: uid('err'), code: 'FLT-6089', title: 'Ropes require inspection', severity: 'info', description: 'Ropes reached 250,000 cycles or 1 year since last inspection. Car continues running normally.', resolution: 'Action: Perform a rope inspection.' },
+          { id: uid('err'), code: 'FLT-6095', title: 'TGLDS2 Drive sheave runout shutdown', severity: 'critical', description: 'Drive sheave runout sensor (shutdown) activated. Elevator placed in Run Monitor.', resolution: 'Action: Readjust TGLDS2 sensor and apply machine service procedure.' },
+          { id: uid('err'), code: 'FLT-6096', title: 'Two Way Comm lost communication', severity: 'warning', description: 'Two Way Comm lost communication with the emergency phone.', resolution: 'Action: Verify Ethernet connection to two-way comm box and inspect UPS/battery.' },
+          { id: uid('err'), code: 'FLT-6097', title: 'Belt bounce friction device failed to disengage', severity: 'warning', description: 'Engaged sensor inactive on first disengage attempt. Car stops and attempts recovery.', resolution: 'Action: Verify device moves properly and disengaged proximity switch activates.' },
+          { id: uid('err'), code: 'FLT-6103', title: 'CWIP Software out of date', severity: 'warning', description: 'CWIP version is V39 or older; belt bounce friction device cannot be activated.', resolution: 'Action: Update CWIP software to V40 or newer.' },
+          { id: uid('err'), code: 'FLT-6106', title: 'Counterweight Bottom Run-By exceeds max', severity: 'warning', description: 'Indicator IO-CWRBMX activated (counterweight above upper sensor at top floor).', resolution: 'Action: Adjust ropes and/or add stinger.' },
+          { id: uid('err'), code: 'FLT-6107', title: 'Loadweigher no load reading drifted', severity: 'warning', description: 'No-load reading drifted beyond ADJ-Z101. Logged for MAX.', resolution: 'Action: Run CMD-FLD with weights.' },
+          { id: uid('err'), code: 'FLT-6108', title: 'Counterweight Bottom Run-By below min', severity: 'warning', description: 'Indicator IO-CWRBMN activated (counterweight below lower sensor at top floor).', resolution: 'Action: Adjust ropes and/or add stinger.' },
+          { id: uid('err'), code: 'FLT-6109', title: 'Compensation Rope Tension WARNING', severity: 'warning', description: 'Indicator IO-RTEW activated; compensation rope tension differs more than ADJ-M146 %.', resolution: 'Action: Adjust tension of affected compensation rope.' },
+          { id: uid('err'), code: 'FLT-6110', title: 'Compensation Rope Tension SHUTDOWN', severity: 'critical', description: 'Indicator IO-RTES activated; tension differs more than ADJ-M147 %. Car put into RUN MONITOR.', resolution: 'Action: Adjust tension of affected compensation rope.' },
+          { id: uid('err'), code: 'FLT-6111', title: 'EOL Setup Warning', severity: 'warning', description: 'Hoistway scan complete, but Belt EOL not set up (Henning serial number invalid).', resolution: 'Action: Run EOL=L.' },
+          { id: uid('err'), code: 'FLT-6112', title: 'EOL Setup Shutdown', severity: 'critical', description: 'Belt EOL has not been set up 4 days after hoistway scan. D26 forced to 1.', resolution: 'Action: Complete Belt EOL setup.' }
+        ];
+
+        return [
+          {
+            id: uid('mfg'),
+            name: 'TK',
+            types: [
+              {
+                id: uid('typ'),
+                name: 'Tac32T',
+                errors: tac32tErrors
+              }
+            ]
+          }
+        ];
+      }
+
+      // Application State
+      let state = {
+        data: [],
+        expandedMfgs: new Set(),
+        expandedTypes: new Set(),
+        expandedErrors: new Set(),
+        searchQuery: '',
+        severityFilter: 'all',
+        onFormSubmit: null,
+        onConfirmAction: null
+      };
+
+      // DOM References
+      const catalogContainer = document.getElementById('catalogContainer');
+      const statsBar = document.getElementById('statsBar');
+      const lastSavedLabel = document.getElementById('lastSavedLabel');
+      const searchInput = document.getElementById('searchInput');
+      const btnClearSearch = document.getElementById('btnClearSearch');
+      const severityFilter = document.getElementById('severityFilter');
+
+      // Modals
+      const formModal = document.getElementById('formModal');
+      const formModalTitle = document.getElementById('formModalTitle');
+      const modalForm = document.getElementById('modalForm');
+      const modalFormFields = document.getElementById('modalFormFields');
+      const formModalSubmit = document.getElementById('formModalSubmit');
+
+      const confirmModal = document.getElementById('confirmModal');
+      const confirmModalTitle = document.getElementById('confirmModalTitle');
+      const confirmModalMessage = document.getElementById('confirmModalMessage');
+      const confirmModalOk = document.getElementById('confirmModalOk');
+
+      // Load from localStorage
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) {
+              state.data = parsed;
+              // Open first MFG by default for convenience
+              if (state.data.length > 0) {
+                state.expandedMfgs.add(state.data[0].id);
+                if (state.data[0].types && state.data[0].types.length > 0) {
+                  state.expandedTypes.add(state.data[0].types[0].id);
+                }
+              }
+              return;
+            }
+          }
+        } catch (err) {
+          console.error('Failed to load from localStorage:', err);
+        }
+        // First visit: pre-populate with sample data
+        state.data = createSampleData();
+        if (state.data[0]) {
+          state.expandedMfgs.add(state.data[0].id);
+          if (state.data[0].types[0]) state.expandedTypes.add(state.data[0].types[0].id);
+        }
+        saveState();
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data));
+          const now = new Date();
+          lastSavedLabel.textContent = `Saved ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+        } catch (err) {
+          console.error('Failed to save to localStorage:', err);
+          showToast('Could not save to browser storage.', 'error');
+        }
+      }
+
+      // Utility: Escape HTML to prevent XSS
+      function escapeHtml(str = '') {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // Utility: Highlight search query inside escaped text
+      function highlight(text, query) {
+        const safe = escapeHtml(text);
+        if (!query) return safe;
+        const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const regex = new RegExp(`(${escapedQuery})`, 'gi');
+        return safe.replace(regex, '<mark class="hl">$1</mark>');
+      }
+
+      // Utility: Toast notification
+      function showToast(message, type = 'success') {
+        const container = document.getElementById('toastContainer');
+        const toast = document.createElement('div');
+        const palette = {
+          success: 'bg-slate-900 text-white border-slate-800',
+          info: 'bg-indigo-600 text-white border-indigo-700',
+          error: 'bg-rose-600 text-white border-rose-700'
+        };
+        toast.className = `toast-enter pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-lg text-sm font-medium ${palette[type] || palette.success}`;
+        toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.style.transition = 'opacity 0.25s ease, transform 0.25s ease';
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateY(8px)';
+          setTimeout(() => toast.remove(), 260);
+        }, 2600);
+      }
+
+      // Severity Badge Helper
+      function getSeverityBadge(severity) {
+        switch (severity) {
+          case 'critical':
+            return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 uppercase tracking-wide">Critical</span>`;
+          case 'warning':
+            return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 uppercase tracking-wide">Warning</span>`;
+          default:
+            return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200 uppercase tracking-wide">Info</span>`;
+        }
+      }
+
+      // Modal Helpers
+      function openFormModal({ title, submitLabel = 'Save', fieldsHtml, onSubmit }) {
+        formModalTitle.textContent = title;
+        formModalSubmit.textContent = submitLabel;
+        modalFormFields.innerHTML = fieldsHtml;
+        state.onFormSubmit = onSubmit;
+        formModal.classList.remove('hidden');
+        // Focus first input/textarea
+        const firstInput = modalFormFields.querySelector('input, textarea, select');
+        if (firstInput) setTimeout(() => firstInput.focus(), 40);
+      }
+
+      function closeFormModal() {
+        formModal.classList.add('hidden');
+        state.onFormSubmit = null;
+      }
+
+      function openConfirmModal({ title, message, okLabel = 'Delete', onConfirm }) {
+        confirmModalTitle.textContent = title;
+        confirmModalMessage.textContent = message;
+        confirmModalOk.textContent = okLabel;
+        state.onConfirmAction = onConfirm;
+        confirmModal.classList.remove('hidden');
+      }
+
+      function closeConfirmModal() {
+        confirmModal.classList.add('hidden');
+        state.onConfirmAction = null;
+      }
+
+      // CRUD Modal Openers
+      function openMfgModal(existing = null) {
+        openFormModal({
+          title: existing ? 'Edit Manufacturer' : 'Add Manufacturer (MFG)',
+          submitLabel: existing ? 'Update MFG' : 'Add MFG',
+          fieldsHtml: `
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1.5" for="fMfgName">Manufacturer Name <span class="text-rose-500">*</span></label>
+              <input id="fMfgName" name="name" type="text" required value="${escapeHtml(existing ? existing.name : '')}"
+                placeholder="e.g., Carrier HVAC, Siemens, Bosch..."
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/25 focus:border-indigo-500 text-sm" />
+            </div>
+          `,
+          onSubmit: (fd) => {
+            const name = (fd.get('name') || '').trim();
+            if (!name) return;
+            if (existing) {
+              existing.name = name;
+              showToast(`Updated manufacturer "${name}"`);
+            } else {
+              const newMfg = { id: uid('mfg'), name, types: [] };
+              state.data.push(newMfg);
+              state.expandedMfgs.add(newMfg.id);
+              showToast(`Added manufacturer "${name}"`);
+            }
+            saveState();
+            render();
+          }
+        });
+      }
+
+      function openTypeModal(mfg, existing = null) {
+        openFormModal({
+          title: existing ? `Edit Type — ${mfg.name}` : `Add Type to ${mfg.name}`,
+          submitLabel: existing ? 'Update Type' : 'Add Type',
+          fieldsHtml: `
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1.5" for="fTypeName">Type / Model / Series Name <span class="text-rose-500">*</span></label>
+              <input id="fTypeName" name="name" type="text" required value="${escapeHtml(existing ? existing.name : '')}"
+                placeholder="e.g., Heat Pump 25VNA8, SINAMICS G120..."
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/25 focus:border-indigo-500 text-sm" />
+            </div>
+          `,
+          onSubmit: (fd) => {
+            const name = (fd.get('name') || '').trim();
+            if (!name) return;
+            if (existing) {
+              existing.name = name;
+              showToast(`Updated type "${name}"`);
+            } else {
+              const newType = { id: uid('typ'), name, errors: [] };
+              mfg.types.push(newType);
+              state.expandedMfgs.add(mfg.id);
+              state.expandedTypes.add(newType.id);
+              showToast(`Added type "${name}"`);
+            }
+            saveState();
+            render();
+          }
+        });
+      }
+
+      function openErrorModal(mfg, type, existing = null) {
+        const sev = existing ? existing.severity : 'warning';
+        openFormModal({
+          title: existing ? `Edit Error — ${type.name}` : `Add Error to ${type.name}`,
+          submitLabel: existing ? 'Update Error' : 'Add Error',
+          fieldsHtml: `
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1.5" for="fErrCode">Error Code <span class="text-rose-500">*</span></label>
+                <input id="fErrCode" name="code" type="text" required value="${escapeHtml(existing ? existing.code : '')}"
+                  placeholder="e.g., E31, F30001"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500/25 focus:border-indigo-500 text-sm" />
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1.5" for="fErrSeverity">Severity</label>
+                <select id="fErrSeverity" name="severity"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/25 focus:border-indigo-500 text-sm">
+                  <option value="critical" ${sev === 'critical' ? 'selected' : ''}>Critical</option>
+                  <option value="warning" ${sev === 'warning' ? 'selected' : ''}>Warning</option>
+                  <option value="info" ${sev === 'info' ? 'selected' : ''}>Info</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1.5" for="fErrTitle">Short Title <span class="text-rose-500">*</span></label>
+              <input id="fErrTitle" name="title" type="text" required value="${escapeHtml(existing ? existing.title : '')}"
+                placeholder="e.g., Low Refrigerant Pressure"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/25 focus:border-indigo-500 text-sm" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1.5" for="fErrDesc">Description <span class="text-rose-500">*</span></label>
+              <textarea id="fErrDesc" name="description" rows="3" required
+                placeholder="Explain what triggers this error and its impact..."
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/25 focus:border-indigo-500 text-sm resize-y">${escapeHtml(existing ? existing.description : '')}</textarea>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1.5" for="fErrRes">Resolution / Troubleshooting Notes <span class="text-slate-400 font-normal">(optional)</span></label>
+              <textarea id="fErrRes" name="resolution" rows="2"
+                placeholder="Steps to diagnose or resolve the issue..."
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/25 focus:border-indigo-500 text-sm resize-y">${escapeHtml(existing ? (existing.resolution || '') : '')}</textarea>
+            </div>
+          `,
+          onSubmit: (fd) => {
+            const code = (fd.get('code') || '').trim();
+            const title = (fd.get('title') || '').trim();
+            const severity = fd.get('severity') || 'info';
+            const description = (fd.get('description') || '').trim();
+            const resolution = (fd.get('resolution') || '').trim();
+            if (!code || !title || !description) return;
+            if (existing) {
+              Object.assign(existing, { code, title, severity, description, resolution });
+              showToast(`Updated error "${code}"`);
+            } else {
+              const newErr = { id: uid('err'), code, title, severity, description, resolution };
+              type.errors.push(newErr);
+              state.expandedMfgs.add(mfg.id);
+              state.expandedTypes.add(type.id);
+              state.expandedErrors.add(newErr.id);
+              showToast(`Added error "${code}"`);
+            }
+            saveState();
+            render();
+          }
+        });
+      }
+
+      // Compute Filtered View
+      function getFilteredData() {
+        const q = state.searchQuery.trim().toLowerCase();
+        const sev = state.severityFilter;
+        const isFiltering = q.length > 0 || sev !== 'all';
+
+        const result = [];
+        for (const mfg of state.data) {
+          const mfgMatches = q && mfg.name.toLowerCase().includes(q);
+          const filteredTypes = [];
+
+          for (const type of mfg.types || []) {
+            const typeMatches = q && type.name.toLowerCase().includes(q);
+            const filteredErrors = (type.errors || []).filter(err => {
+              const sevMatches = sev === 'all' || err.severity === sev;
+              if (!sevMatches) return false;
+              if (!q) return true;
+              return (
+                mfgMatches ||
+                typeMatches ||
+                (err.code || '').toLowerCase().includes(q) ||
+                (err.title || '').toLowerCase().includes(q) ||
+                (err.description || '').toLowerCase().includes(q) ||
+                (err.resolution || '').toLowerCase().includes(q)
+              );
+            });
+
+            if (isFiltering) {
+              if (filteredErrors.length > 0 || (sev === 'all' && (mfgMatches || typeMatches))) {
+                filteredTypes.push({ type, errors: filteredErrors, forceOpen: true });
+              }
+            } else {
+              filteredTypes.push({ type, errors: type.errors || [], forceOpen: false });
+            }
+          }
+
+          if (isFiltering) {
+            if (filteredTypes.length > 0 || (sev === 'all' && mfgMatches)) {
+              result.push({ mfg, types: filteredTypes, forceOpen: true });
+            }
+          } else {
+            result.push({ mfg, types: filteredTypes, forceOpen: false });
+          }
+        }
+        return { result, isFiltering };
+      }
+
+      // Render UI
+      function render() {
+        const q = state.searchQuery.trim();
+        const { result, isFiltering } = getFilteredData();
+
+        // Update total stats
+        let totalTypes = 0;
+        let totalErrors = 0;
+        state.data.forEach(m => {
+          totalTypes += (m.types || []).length;
+          (m.types || []).forEach(t => { totalErrors += (t.errors || []).length; });
+        });
+
+        statsBar.innerHTML = `
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-medium">
+            <span class="font-bold text-slate-900">${state.data.length}</span> MFG${state.data.length === 1 ? '' : 's'}
+          </span>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-medium">
+            <span class="font-bold text-slate-900">${totalTypes}</span> Type${totalTypes === 1 ? '' : 's'}
+          </span>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-medium">
+            <span class="font-bold text-slate-900">${totalErrors}</span> Error${totalErrors === 1 ? '' : 's'}
+          </span>
+          ${isFiltering ? `<span class="text-indigo-600 font-medium ml-1">Showing ${result.length} matching MFG${result.length === 1 ? '' : 's'}</span>` : ''}
+        `;
+
+        // Empty State
+        if (result.length === 0) {
+          catalogContainer.innerHTML = `
+            <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center flex flex-col items-center justify-center gap-3">
+              <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/>
+                </svg>
+              </div>
+              <div>
+                <h3 class="text-base font-semibold text-slate-900">${isFiltering ? 'No matching results found' : 'Your catalog is empty'}</h3>
+                <p class="text-sm text-slate-500 mt-1">${isFiltering ? 'Try adjusting your search query or severity filter.' : 'Add your first Manufacturer or load sample data to get started.'}</p>
+              </div>
+              <div class="flex flex-wrap justify-center gap-2 mt-1">
+                ${isFiltering
+                  ? `<button id="emptyClearFilter" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition cursor-pointer">Clear Filters</button>`
+                  : `<button id="emptyAddMfg" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition cursor-pointer">Add Manufacturer</button>
+                     <button id="emptyLoadSample" class="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium transition cursor-pointer">Load Sample Data</button>`
+                }
+              </div>
+            </div>
+          `;
+          const emptyClearFilter = document.getElementById('emptyClearFilter');
+          if (emptyClearFilter) {
+            emptyClearFilter.onclick = () => {
+              state.searchQuery = '';
+              state.severityFilter = 'all';
+              searchInput.value = '';
+              severityFilter.value = 'all';
+              btnClearSearch.classList.add('hidden');
+              render();
+            };
+          }
+          const emptyAddMfg = document.getElementById('emptyAddMfg');
+          if (emptyAddMfg) emptyAddMfg.onclick = () => openMfgModal();
+          const emptyLoadSample = document.getElementById('emptyLoadSample');
+          if (emptyLoadSample) {
+            emptyLoadSample.onclick = () => {
+              state.data = createSampleData();
+              state.expandedMfgs.add(state.data[0].id);
+              state.expandedTypes.add(state.data[0].types[0].id);
+              saveState();
+              render();
+              showToast('Sample data loaded');
+            };
+          }
+          return;
+        }
+
+        // Render MFG Cards
+        catalogContainer.innerHTML = result.map(({ mfg, types, forceOpen }) => {
+          const isMfgOpen = forceOpen || state.expandedMfgs.has(mfg.id);
+          const mfgErrCount = (mfg.types || []).reduce((acc, t) => acc + (t.errors || []).length, 0);
+
+          const typesHtml = types.length === 0
+            ? `<div class="text-sm text-slate-400 italic py-4 px-3 text-center border border-dashed border-slate-200 rounded-xl bg-slate-50/50">
+                 No types added yet. Click <strong>"+ Type"</strong> to add one.
+               </div>`
+            : types.map(({ type, errors, forceOpen: typeForceOpen }) => {
+                const isTypeOpen = typeForceOpen || state.expandedTypes.has(type.id);
+
+                const errorsHtml = errors.length === 0
+                  ? `<div class="text-xs text-slate-400 italic py-3 px-3 text-center bg-slate-50 rounded-lg border border-dashed border-slate-200">
+                       No errors listed for this type yet.
+                     </div>`
+                  : errors.map(err => {
+                      const isErrOpen = forceOpen || state.expandedErrors.has(err.id);
+                      return `
+                        <div class="rounded-xl border border-slate-200 bg-white overflow-hidden hover:border-slate-300 transition">
+                          <div class="touch-target flex items-center justify-between gap-2 px-3 py-2.5 cursor-pointer select-none" data-action="toggle-err" data-err-id="${err.id}">
+                            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                              <svg class="w-4 h-4 text-slate-400 shrink-0 chevron ${isErrOpen ? 'is-open' : ''}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                              </svg>
+                              <span class="font-mono text-xs font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 border border-slate-200 shrink-0">${highlight(err.code, q)}</span>
+                              <span class="text-sm font-medium text-slate-800 truncate">${highlight(err.title, q)}</span>
+                              <span class="hidden sm:inline-flex shrink-0">${getSeverityBadge(err.severity)}</span>
+                            </div>
+                            <div class="flex items-center gap-1 shrink-0">
+                              <button class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition cursor-pointer" title="Edit error" data-action="edit-err" data-mfg-id="${mfg.id}" data-type-id="${type.id}" data-err-id="${err.id}">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536M9 13l6.586-6.586a2 2 0 112.828 2.828L11.828 15.828a2 2 0 01-1.414.586H7v-3.414a2 2 0 01.586-1.414z"/>
+                                </svg>
+                              </button>
+                              <button class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer" title="Delete error" data-action="del-err" data-mfg-id="${mfg.id}" data-type-id="${type.id}" data-err-id="${err.id}">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                </svg>
+                              </button>
+                            </div>
+                          </div>
+                          <div class="accordion-content ${isErrOpen ? 'is-open' : ''}">
+                            <div class="accordion-inner">
+                              <div class="px-4 py-3 bg-slate-50 border-t border-slate-100 text-sm space-y-2.5">
+                                <div class="sm:hidden mb-1">${getSeverityBadge(err.severity)}</div>
+                                <div>
+                                  <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-0.5">Description</p>
+                                  <p class="text-slate-700 leading-relaxed whitespace-pre-line">${highlight(err.description, q)}</p>
+                                </div>
+                                ${err.resolution ? `
+                                  <div class="pt-2 border-t border-slate-200/70">
+                                    <p class="text-[11px] font-semibold uppercase tracking-wider text-emerald-600 mb-0.5">Resolution / Notes</p>
+                                    <p class="text-slate-700 leading-relaxed whitespace-pre-line">${highlight(err.resolution, q)}</p>
+                                  </div>
+                                ` : ''}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      `;
+                    }).join('');
+
+                return `
+                  <div class="rounded-xl border border-slate-200 bg-slate-50/70 overflow-hidden">
+                    <div class="touch-target flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 px-3.5 py-2.5 cursor-pointer select-none hover:bg-slate-100/70 transition" data-action="toggle-type" data-type-id="${type.id}">
+                      <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                        <svg class="w-4 h-4 text-slate-500 shrink-0 chevron ${isTypeOpen ? 'is-open' : ''}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                        </svg>
+                        <span class="font-semibold text-sm text-slate-800 truncate">${highlight(type.name, q)}</span>
+                        <span class="text-xs font-medium text-slate-500 bg-white border border-slate-200 px-2 py-0.5 rounded-full shrink-0">${(type.errors || []).length} error${(type.errors || []).length === 1 ? '' : 's'}</span>
+                      </div>
+                      <div class="flex items-center gap-1 shrink-0">
+                        <button class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-white hover:bg-indigo-50 text-indigo-600 border border-slate-200 hover:border-indigo-200 transition cursor-pointer" data-action="add-err" data-mfg-id="${mfg.id}" data-type-id="${type.id}">
+                          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+                          </svg>
+                          Error
+                        </button>
+                        <button class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-white transition cursor-pointer" title="Edit type" data-action="edit-type" data-mfg-id="${mfg.id}" data-type-id="${type.id}">
+                          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536M9 13l6.586-6.586a2 2 0 112.828 2.828L11.828 15.828a2 2 0 01-1.414.586H7v-3.414a2 2 0 01.586-1.414z"/>
+                          </svg>
+                        </button>
+                        <button class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-white transition cursor-pointer" title="Delete type" data-action="del-type" data-mfg-id="${mfg.id}" data-type-id="${type.id}">
+                          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                          </svg>
+                        </button>
+                      </div>
+                    </div>
+                    <div class="accordion-content ${isTypeOpen ? 'is-open' : ''}">
+                      <div class="accordion-inner">
+                        <div class="p-3 pt-1 flex flex-col gap-2">
+                          ${errorsHtml}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('');
+
+          return `
+            <article class="bg-white rounded-2xl border border-slate-200 shadow-soft overflow-hidden">
+              <!-- Level 1: Manufacturer Header -->
+              <div class="touch-target flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 px-4 sm:px-5 py-3.5 cursor-pointer select-none hover:bg-slate-50/80 transition" data-action="toggle-mfg" data-mfg-id="${mfg.id}">
+                <div class="flex items-center gap-3 min-w-0 flex-1">
+                  <svg class="w-5 h-5 text-slate-500 shrink-0 chevron ${isMfgOpen ? 'is-open' : ''}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                  </svg>
+                  <div class="min-w-0">
+                    <h2 class="text-base font-bold text-slate-900 truncate">${highlight(mfg.name, q)}</h2>
+                    <p class="text-xs text-slate-500">${(mfg.types || []).length} type${(mfg.types || []).length === 1 ? '' : 's'} &middot; ${mfgErrCount} error${mfgErrCount === 1 ? '' : 's'}</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-medium bg-indigo-50 hover:bg-indigo-100 text-indigo-700 transition cursor-pointer" data-action="add-type" data-mfg-id="${mfg.id}">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+                    </svg>
+                    Type
+                  </button>
+                  <button class="p-2 rounded-xl text-slate-400 hover:text-indigo-600 hover:bg-slate-100 transition cursor-pointer" title="Edit manufacturer" data-action="edit-mfg" data-mfg-id="${mfg.id}">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536M9 13l6.586-6.586a2 2 0 112.828 2.828L11.828 15.828a2 2 0 01-1.414.586H7v-3.414a2 2 0 01.586-1.414z"/>
+                    </svg>
+                  </button>
+                  <button class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer" title="Delete manufacturer" data-action="del-mfg" data-mfg-id="${mfg.id}">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Level 2: Types Container -->
+              <div class="accordion-content ${isMfgOpen ? 'is-open' : ''}">
+                <div class="accordion-inner">
+                  <div class="px-4 sm:px-5 pb-4 pt-2 border-t border-slate-100 flex flex-col gap-3">
+                    ${typesHtml}
+                  </div>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      // Event Delegation for Catalog Actions
+      catalogContainer.addEventListener('click', (e) => {
+        const target = e.target.closest('[data-action]');
+        if (!target) return;
+        const action = target.dataset.action;
+        const mfgId = target.dataset.mfgId;
+        const typeId = target.dataset.typeId;
+        const errId = target.dataset.errId;
+
+        const mfg = state.data.find(m => m.id === mfgId);
+        const type = mfg ? (mfg.types || []).find(t => t.id === typeId) : null;
+        const err = type ? (type.errors || []).find(er => er.id === errId) : null;
+
+        // Prevent bubbling when clicking action buttons inside accordion headers
+        if (!action.startsWith('toggle-')) {
+          e.stopPropagation();
+        }
+
+        switch (action) {
+          case 'toggle-mfg':
+            state.expandedMfgs.has(mfgId) ? state.expandedMfgs.delete(mfgId) : state.expandedMfgs.add(mfgId);
+            render();
+            break;
+          case 'toggle-type':
+            state.expandedTypes.has(typeId) ? state.expandedTypes.delete(typeId) : state.expandedTypes.add(typeId);
+            render();
+            break;
+          case 'toggle-err':
+            state.expandedErrors.has(errId) ? state.expandedErrors.delete(errId) : state.expandedErrors.add(errId);
+            render();
+            break;
+          case 'add-type':
+            if (mfg) openTypeModal(mfg);
+            break;
+          case 'edit-mfg':
+            if (mfg) openMfgModal(mfg);
+            break;
+          case 'del-mfg':
+            if (mfg) {
+              openConfirmModal({
+                title: `Delete "${mfg.name}"?`,
+                message: `This will permanently remove this manufacturer and all ${(mfg.types || []).length} type(s) inside it.`,
+                onConfirm: () => {
+                  state.data = state.data.filter(m => m.id !== mfgId);
+                  state.expandedMfgs.delete(mfgId);
+                  saveState();
+                  render();
+                  showToast(`Deleted "${mfg.name}"`);
+                }
+              });
+            }
+            break;
+          case 'add-err':
+            if (mfg && type) openErrorModal(mfg, type);
+            break;
+          case 'edit-type':
+            if (mfg && type) openTypeModal(mfg, type);
+            break;
+          case 'del-type':
+            if (mfg && type) {
+              openConfirmModal({
+                title: `Delete "${type.name}"?`,
+                message: `This will permanently remove this type and all ${(type.errors || []).length} error(s) inside it.`,
+                onConfirm: () => {
+                  mfg.types = mfg.types.filter(t => t.id !== typeId);
+                  state.expandedTypes.delete(typeId);
+                  saveState();
+                  render();
+                  showToast(`Deleted "${type.name}"`);
+                }
+              });
+            }
+            break;
+          case 'edit-err':
+            if (mfg && type && err) openErrorModal(mfg, type, err);
+            break;
+          case 'del-err':
+            if (mfg && type && err) {
+              openConfirmModal({
+                title: `Delete error "${err.code}"?`,
+                message: `Are you sure you want to delete "${err.title}" from ${type.name}?`,
+                onConfirm: () => {
+                  type.errors = type.errors.filter(er => er.id !== errId);
+                  state.expandedErrors.delete(errId);
+                  saveState();
+                  render();
+                  showToast(`Deleted error "${err.code}"`);
+                }
+              });
+            }
+            break;
+        }
+      });
+
+      // Top Toolbar Events
+      document.getElementById('btnAddMfg').addEventListener('click', () => openMfgModal());
+
+      document.getElementById('btnExpandAll').addEventListener('click', () => {
+        state.data.forEach(m => {
+          state.expandedMfgs.add(m.id);
+          (m.types || []).forEach(t => {
+            state.expandedTypes.add(t.id);
+            (t.errors || []).forEach(er => state.expandedErrors.add(er.id));
+          });
+        });
+        render();
+      });
+
+      document.getElementById('btnCollapseAll').addEventListener('click', () => {
+        state.expandedMfgs.clear();
+        state.expandedTypes.clear();
+        state.expandedErrors.clear();
+        render();
+      });
+
+      document.getElementById('btnExport').addEventListener('click', () => {
+        try {
+          const blob = new Blob([JSON.stringify(state.data, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `mfg-error-catalog-${new Date().toISOString().slice(0, 10)}.json`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          showToast('Catalog exported as JSON', 'info');
+        } catch (err) {
+          showToast('Failed to export JSON', 'error');
+        }
+      });
+
+      document.getElementById('inputImport').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (!Array.isArray(parsed)) throw new Error('Invalid format');
+            state.data = parsed;
+            state.expandedMfgs.clear();
+            state.expandedTypes.clear();
+            state.expandedErrors.clear();
+            if (state.data[0]) state.expandedMfgs.add(state.data[0].id);
+            saveState();
+            render();
+            showToast(`Imported ${parsed.length} manufacturer(s)`);
+          } catch (err) {
+            showToast('Invalid JSON file format', 'error');
+          }
+          e.target.value = '';
+        };
+        reader.readAsText(file);
+      });
+
+      document.getElementById('btnLoadSample').addEventListener('click', () => {
+        openConfirmModal({
+          title: 'Load Sample Data?',
+          message: 'This will replace your current catalog with realistic HVAC and Industrial sample manufacturers.',
+          okLabel: 'Load Sample',
+          onConfirm: () => {
+            state.data = createSampleData();
+            state.expandedMfgs.clear();
+            state.expandedTypes.clear();
+            state.expandedErrors.clear();
+            state.expandedMfgs.add(state.data[0].id);
+            state.expandedTypes.add(state.data[0].types[0].id);
+            saveState();
+            render();
+            showToast('Sample data loaded');
+          }
+        });
+      });
+
+      document.getElementById('btnClearAll').addEventListener('click', () => {
+        if (state.data.length === 0) return;
+        openConfirmModal({
+          title: 'Clear Entire Catalog?',
+          message: 'This will permanently delete all manufacturers, types, and errors from local storage.',
+          okLabel: 'Clear All',
+          onConfirm: () => {
+            state.data = [];
+            state.expandedMfgs.clear();
+            state.expandedTypes.clear();
+            state.expandedErrors.clear();
+            saveState();
+            render();
+            showToast('Catalog cleared');
+          }
+        });
+      });
+
+      // Search & Filter Events
+      searchInput.addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        btnClearSearch.classList.toggle('hidden', !state.searchQuery);
+        render();
+      });
+
+      btnClearSearch.addEventListener('click', () => {
+        state.searchQuery = '';
+        searchInput.value = '';
+        btnClearSearch.classList.add('hidden');
+        searchInput.focus();
+        render();
+      });
+
+      severityFilter.addEventListener('change', (e) => {
+        state.severityFilter = e.target.value;
+        render();
+      });
+
+      // Modal Events
+      modalForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (typeof state.onFormSubmit === 'function') {
+          const fd = new FormData(modalForm);
+          state.onFormSubmit(fd);
+        }
+        closeFormModal();
+      });
+
+      document.getElementById('formModalClose').addEventListener('click', closeFormModal);
+      document.getElementById('formModalCancel').addEventListener('click', closeFormModal);
+      formModal.addEventListener('click', (e) => { if (e.target === formModal) closeFormModal(); });
+
+      confirmModalOk.addEventListener('click', () => {
+        if (typeof state.onConfirmAction === 'function') {
+          state.onConfirmAction();
+        }
+        closeConfirmModal();
+      });
+      document.getElementById('confirmModalCancel').addEventListener('click', closeConfirmModal);
+      confirmModal.addEventListener('click', (e) => { if (e.target === confirmModal) closeConfirmModal(); });
+
+      // Close modals on Escape key
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (!formModal.classList.contains('hidden')) closeFormModal();
+          if (!confirmModal.classList.contains('hidden')) closeConfirmModal();
+        }
+      });
+
+      // === PWA Support: Dynamic Manifest, Offline Service Worker, Install Prompt, Network Status ===
+      const networkStatusBadge = document.getElementById('networkStatusBadge');
+      const btnInstallApp = document.getElementById('btnInstallApp');
+      let deferredInstallPrompt = null;
+
+      function updateNetworkStatus() {
+        if (!networkStatusBadge) return;
+        const isOnline = navigator.onLine !== false;
+        if (isOnline) {
+          networkStatusBadge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+          networkStatusBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span><span>Online</span>';
+        } else {
+          networkStatusBadge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200';
+          networkStatusBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span><span>Offline</span>';
+        }
+      }
+
+      window.addEventListener('online', () => {
+        updateNetworkStatus();
+        showToast('Back online', 'info');
+      });
+      window.addEventListener('offline', () => {
+        updateNetworkStatus();
+        showToast('Offline mode — using saved local data', 'info');
+      });
+      updateNetworkStatus();
+
+      function setupPwaManifest() {
+        try {
+          const manifestLink = document.getElementById('pwaManifestLink');
+          if (!manifestLink) return;
+          const svgIcon = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%234f46e5'/%3E%3Cpath d='M48 64h96M48 96h96M48 128h96M72 64v64M120 64v64' stroke='%23ffffff' stroke-width='12' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E";
+          const manifest = {
+            name: 'MFG Error Catalog',
+            short_name: 'MFG Catalog',
+            description: 'Offline-ready hierarchical fault code catalog for TK Tac32T and other manufacturers.',
+            start_url: '.',
+            display: 'standalone',
+            theme_color: '#4f46e5',
+            background_color: '#f8fafc',
+            icons: [
+              { src: svgIcon, sizes: '192x192', type: 'image/svg+xml', purpose: 'any' },
+              { src: svgIcon, sizes: '512x512', type: 'image/svg+xml', purpose: 'any' }
+            ]
+          };
+          const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+          manifestLink.setAttribute('href', URL.createObjectURL(blob));
+        } catch (err) {
+          // Safe fallback in restricted preview environments
+        }
+      }
+
+      function setupServiceWorker() {
+        try {
+          if (!('serviceWorker' in navigator)) return;
+          const isSecure = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+          if (!isSecure) return;
+          const swCode = `
+            const CACHE_NAME = 'mfg-catalog-shell-v1';
+            self.addEventListener('install', (event) => {
+              event.waitUntil(
+                caches.open(CACHE_NAME).then((cache) => cache.addAll(['./']).catch(() => {}))
+              );
+              self.skipWaiting();
+            });
+            self.addEventListener('activate', (event) => {
+              event.waitUntil(
+                caches.keys().then((keys) =>
+                  Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+                )
+              );
+              self.clients.claim();
+            });
+            self.addEventListener('fetch', (event) => {
+              if (event.request.method !== 'GET') return;
+              event.respondWith(
+                caches.match(event.request).then((cached) => {
+                  const networkFetch = fetch(event.request)
+                    .then((res) => {
+                      if (res && res.ok) {
+                        const clone = res.clone();
+                        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});
+                      }
+                      return res;
+                    })
+                    .catch(() => cached);
+                  return cached || networkFetch;
+                })
+              );
+            });
+          `;
+          const swBlob = new Blob([swCode], { type: 'application/javascript' });
+          const swUrl = URL.createObjectURL(swBlob);
+          navigator.serviceWorker.register(swUrl).catch(() => {
+            // Ignore registration failures on Blob/iframe previews
+          });
+        } catch (err) {
+          // Graceful fallback
+        }
+      }
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+      });
+
+      if (btnInstallApp) {
+        btnInstallApp.addEventListener('click', async () => {
+          if (deferredInstallPrompt) {
+            try {
+              deferredInstallPrompt.prompt();
+              const choice = await deferredInstallPrompt.userChoice;
+              if (choice && choice.outcome === 'accepted') {
+                showToast('App installed to your home screen!', 'success');
+              }
+            } catch (err) {
+              showToast('Use your browser menu to Add to Home Screen.', 'info');
+            }
+            deferredInstallPrompt = null;
+          } else {
+            showToast('On iPhone/iPad: tap Share → Add to Home Screen. On Android/Chrome: tap ⋮ → Install app.', 'info');
+          }
+        });
+      }
+
+      setupPwaManifest();
+      setupServiceWorker();
+
+      // Boot
+      loadState();
+      render();
+    })();
+  </script>
+</body>
+</html>
